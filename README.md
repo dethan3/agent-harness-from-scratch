@@ -1,0 +1,129 @@
+# Agent Harness 是如何诞生的
+
+> 从 v0.0 到 v1.0，亲手构建一个真实 Coding Agent
+
+**Slogan：模型决定 Agent 能做什么，Harness 决定 Agent 能不能一直做下去。**
+
+这不是一门从框架 API 开始的 Agent 教程。
+
+我们从一个最普通的 LLM Call 出发，每一章先制造一个真实失败，再让失败逼出新的 Harness 机制：Tool Runtime、Verification、Execution Control、State、Checkpoint、Context Engine、Reliability、Idempotency、HITL、Observability、Evaluation、Extensions、Subagents、Durable Execution……直到最终完成一次接近真实生产流程的 Coding Agent Task。
+
+这门课程真正想训练的不是“记住一个最终架构”，而是：
+
+> **当一个 Agent 在真实世界失败时，你能够判断缺的是模型能力，还是 Harness Mechanism，并重新推导出解决方案。**
+
+## 学习路线
+
+| 版本 | 章节 | 核心问题 |
+|---|---|---|
+| v0.0 | [它还不是 Agent](docs/00-v0.0-not-an-agent.md) | LLM 为什么还不是 Agent？ |
+| v0.1 | [让 Agent 第一次动起来](docs/01-v0.1-agent-loop.md) | Tool Call 如何形成闭环？ |
+| v0.2 | [让 Agent 真正修改代码](docs/02-v0.2-tool-runtime.md) | Tool 为什么需要 Runtime？ |
+| v0.3 | [Agent 怎么知道自己真的做对了？](docs/03-v0.3-verification.md) | Model Completion 能相信吗？ |
+| v0.4 | [让失控的 Agent 停下来](docs/04-v0.4-execution-control.md) | 无限 Loop 怎么控制？ |
+| v0.5 | [让 Agent 记住自己正在做什么](docs/05-v0.5-state-session.md) | Process 重启后任务还在吗？ |
+| v0.6 | [杀掉 Agent，然后让它继续工作](docs/06-v0.6-checkpoint.md) | Persistence 为什么还不够？ |
+| v0.7 | [为什么 Agent 工作越久越笨？](docs/07-v0.7-context-engine.md) | History 为什么不能等于 Context？ |
+| v0.8 | [Tool 为什么总有一天会失败？](docs/08-v0.8-reliability.md) | Timeout / Retry 怎样才安全？ |
+| v0.9 | [为什么 Retry 反而创建了两个 PR？](docs/09-v0.9-idempotency.md) | Side Effect 如何安全重试？ |
+| v0.10 | [Agent 能做，不代表 Agent 应该做](docs/10-v0.10-policy-hitl.md) | 权限、Policy 与 Human Approval |
+| v0.11 | [Agent 失败了，到底为什么？](docs/11-v0.11-observability.md) | Event / Span / Trace |
+| v0.12 | [我们真的让 Agent 变好了吗？](docs/12-v0.12-evaluation.md) | Dataset / Eval / Regression |
+| v0.13 | [Harness 核心越来越大怎么办？](docs/13-v0.13-extensions.md) | Small Core + Extensions |
+| v0.14 | [一个 Agent 为什么要把工作交给另一个 Agent？](docs/14-v0.14-subagents.md) | Delegation / Context Isolation |
+| v0.15 | [Agent 可以睡一天再继续工作吗？](docs/15-v0.15-durable.md) | Durable Wait / Event / Resume |
+| v1.0 | [现在，让它真正完成一次工作](docs/16-v1.0-production-task.md) | Issue → PR → CI 全链路整合 |
+
+另见：[前言：重新经历一次 Agent Harness 的诞生](docs/preface.md)
+
+## 课程方法
+
+每一章都遵循同一个顺序：
+
+```text
+起始版本
+↓
+给 Agent 一个真实任务
+↓
+主动暴露 / 复现失败
+↓
+分析 Failure Mode
+↓
+推导 Harness Mechanism
+↓
+手写最小实现
+↓
+实验验证
+↓
+Commit / Tag
+↓
+比较前后版本
+```
+
+不要一开始照着最终目录搭架构。真正重要的是重新经历：**为什么这个目录、这个状态、这个边界会被逼出来。**
+
+## 最终版本线
+
+```text
+v0.0-not-an-agent
+        ↓
+v0.1-agent-loop
+        ↓
+v0.2-tool-runtime
+        ↓
+v0.3-verification
+        ↓
+v0.4-execution-control
+        ↓
+v0.5-state-session
+        ↓
+v0.6-checkpoint
+        ↓
+v0.7-context-engine
+        ↓
+v0.8-reliability
+        ↓
+v0.9-idempotency
+        ↓
+v0.10-policy-hitl
+        ↓
+v0.11-observability
+        ↓
+v0.12-evaluation
+        ↓
+v0.13-extensions
+        ↓
+v0.14-subagents
+        ↓
+v0.15-durable
+        ↓
+v1.0-production-task
+```
+
+## 两条贯穿全书的原则
+
+> **模型决定 Agent 能做什么，Harness 决定 Agent 能不能一直做下去。**
+
+> **Agent 可以死，Worker 可以死，但 Task 不能死。**
+
+## 代码仓库的最终教学方式
+
+理想情况下，每一个 Git Tag 都是一份完整、可运行的代码快照。教程正文只展示这一章真正新增或改变的关键代码；读者通过 Git 观察完整演化：
+
+```bash
+git checkout v0.6-checkpoint
+
+git diff v0.5-state-session v0.6-checkpoint
+```
+
+最终最值得看的 Diff：
+
+```bash
+git diff v0.0-not-an-agent v1.0-production-task
+```
+
+它展示的不是“一个项目多了多少文件”，而是：**一个 LLM Call 是怎样被真实失败一层一层逼成 Agent Harness 的。**
+
+## 当前仓库状态
+
+本仓库正在先落入完整课程正文，随后再按章节补齐对应可运行代码与 Git Tag。早期章节 v0.0–v0.10 的正文依据此前已经确定的章节设计、代码片段、实验和核心论点重建；v0.11–v1.0 保留当前完整课程稿的结构与内容。
