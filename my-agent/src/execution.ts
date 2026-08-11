@@ -1,0 +1,127 @@
+export interface ExecutionPolicy {
+  maxSteps: number;
+  maxModelCalls: number;
+  maxToolCalls: number;
+  timeoutMs: number;
+}
+
+export interface ExecutionUsage {
+  steps: number;
+  modelCalls: number;
+  toolCalls: number;
+  startedAt: number;
+}
+
+export type ExecutionStopReason =
+  | "max_steps"
+  | "max_model_calls"
+  | "max_tool_calls"
+  | "timeout"
+  | "cancelled";
+
+export interface CompletedRun {
+  status: "completed";
+  output: string;
+  usage: ExecutionUsage;
+}
+
+export interface StoppedRun {
+  status: "stopped";
+  reason: ExecutionStopReason;
+  message: string;
+  usage: ExecutionUsage;
+}
+
+export type AgentRunResult = CompletedRun | StoppedRun;
+
+export const defaultExecutionPolicy: ExecutionPolicy = {
+  maxSteps: 20,
+  maxModelCalls: 20,
+  maxToolCalls: 30,
+  timeoutMs: 2 * 60 * 1000,
+};
+
+export class ExecutionLimitError extends Error {
+  constructor(
+    public readonly reason: ExecutionStopReason,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ExecutionLimitError";
+  }
+}
+
+export class ExecutionController {
+  private readonly usageValue: ExecutionUsage = {
+    steps: 0,
+    modelCalls: 0,
+    toolCalls: 0,
+    startedAt: Date.now(),
+  };
+  private cancelled = false;
+
+  constructor(private readonly policy: ExecutionPolicy) {}
+
+  get usage(): ExecutionUsage {
+    return { ...this.usageValue };
+  }
+
+  cancel(): void {
+    this.cancelled = true;
+  }
+
+  private assertNotCancelled(): void {
+    if (this.cancelled) {
+      throw new ExecutionLimitError("cancelled", "Execution was cancelled");
+    }
+  }
+
+  private assertWithinDeadline(): void {
+    const elapsed = Date.now() - this.usageValue.startedAt;
+
+    if (elapsed >= this.policy.timeoutMs) {
+      throw new ExecutionLimitError(
+        "timeout",
+        `Execution timed out after ${elapsed}ms`,
+      );
+    }
+  }
+
+  assertCanContinue(): void {
+    this.assertNotCancelled();
+    this.assertWithinDeadline();
+  }
+
+  beginStep(): void {
+    this.assertCanContinue();
+    if (this.usageValue.steps >= this.policy.maxSteps) {
+      throw new ExecutionLimitError(
+        "max_steps",
+        `Maximum steps reached: ${this.policy.maxSteps}`,
+      );
+    }
+    this.usageValue.steps += 1;
+  }
+
+  beforeModelCall(): void {
+    this.assertCanContinue();
+    if (this.usageValue.modelCalls >= this.policy.maxModelCalls) {
+      throw new ExecutionLimitError(
+        "max_model_calls",
+        `Maximum model calls reached: ${this.policy.maxModelCalls}`,
+      );
+    }
+    this.usageValue.modelCalls += 1;
+  }
+
+  beforeToolCall(): void {
+    this.assertCanContinue();
+    if (this.usageValue.toolCalls >= this.policy.maxToolCalls) {
+      throw new ExecutionLimitError(
+        "max_tool_calls",
+        `Maximum tool calls reached: ${this.policy.maxToolCalls}`,
+      );
+    }
+    this.usageValue.toolCalls += 1;
+  }
+}

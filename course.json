@@ -27,6 +27,13 @@
       "chapter": "chatgpt/v0.3.md",
       "code": "my-agent",
       "previous": "v0.2"
+    },
+    {
+      "version": "v0.4",
+      "title": "Execution Control",
+      "chapter": "chatgpt/v0.4.md",
+      "code": "my-agent",
+      "previous": "v0.3"
     }
   ]
 }

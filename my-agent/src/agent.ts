@@ -1,5 +1,11 @@
 import OpenAI from "openai";
 
+import {
+  ExecutionController,
+  ExecutionLimitError,
+  defaultExecutionPolicy,
+  type AgentRunResult,
+} from "./execution.js";
 import { createToolRuntime } from "./tools/index.js";
 import type { ToolResult } from "./tools/runtime.js";
 import type { TaskSpec } from "./task.js";
@@ -35,59 +41,81 @@ export async function runAgent(
   client: OpenAI,
   model: string,
   task: TaskSpec,
-): Promise<string> {
+  execution = new ExecutionController(defaultExecutionPolicy),
+): Promise<AgentRunResult> {
   const runtime = createToolRuntime();
   const input: OpenAI.Responses.ResponseInputItem[] = [
     { role: "user", content: task.prompt },
   ];
 
-  while (true) {
-    const response = await client.responses.create({
-      model,
-      instructions: INSTRUCTIONS,
-      tools: runtime.definitions,
-      input,
-      parallel_tool_calls: false,
-    });
+  try {
+    while (true) {
+      execution.beginStep();
+      execution.beforeModelCall();
 
-    input.push(...outputToInputItems(response.output));
-    const toolCalls = response.output.filter(
-      (item) => item.type === "function_call",
-    );
+      const response = await client.responses.create({
+        model,
+        instructions: INSTRUCTIONS,
+        tools: runtime.definitions,
+        input,
+        parallel_tool_calls: false,
+      });
 
-    if (toolCalls.length === 0) {
-      const verification = await verify(task.verification);
+      input.push(...outputToInputItems(response.output));
+      const toolCalls = response.output.filter(
+        (item) => item.type === "function_call",
+      );
 
-      if (verification.passed) {
-        return response.output_text;
+      if (toolCalls.length === 0) {
+        const verification = await verify(task.verification);
+
+        if (verification.passed) {
+          return {
+            status: "completed",
+            output: response.output_text,
+            usage: execution.usage,
+          };
+        }
+
+        input.push({
+          role: "user",
+          content: createVerificationFailureMessage(verification),
+        });
+        continue;
       }
 
-      input.push({
-        role: "user",
-        content: createVerificationFailureMessage(verification),
-      });
-      continue;
-    }
+      for (const toolCall of toolCalls) {
+        execution.beforeToolCall();
+        let result: ToolResult;
 
-    for (const toolCall of toolCalls) {
-      let result: ToolResult;
+        try {
+          const args = JSON.parse(toolCall.arguments) as Record<string, unknown>;
+          result = await runtime.execute(toolCall.name, args);
+        } catch {
+          result = {
+            ok: false,
+            output: "",
+            error: "Tool arguments were not valid JSON",
+          };
+        }
 
-      try {
-        const args = JSON.parse(toolCall.arguments) as Record<string, unknown>;
-        result = await runtime.execute(toolCall.name, args);
-      } catch {
-        result = {
-          ok: false,
-          output: "",
-          error: "Tool arguments were not valid JSON",
-        };
+        input.push({
+          type: "function_call_output",
+          call_id: toolCall.call_id,
+          output: JSON.stringify(result),
+        });
       }
-
-      input.push({
-        type: "function_call_output",
-        call_id: toolCall.call_id,
-        output: JSON.stringify(result),
-      });
     }
+  } catch (error) {
+    if (error instanceof ExecutionLimitError) {
+      return {
+        status: "stopped",
+        reason: error.reason,
+        message: error.message,
+        usage: execution.usage,
+      };
+    }
+
+    throw error;
   }
 }

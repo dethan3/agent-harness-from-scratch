@@ -1,6 +1,6 @@
 # my-agent
 
-这是课程的实际代码目录。当前快照对应 `chatgpt/v0.3.md`：它加入独立 Verification Gate，不再相信模型自行宣称完成。
+这是课程的实际代码目录。当前快照对应 `chatgpt/v0.4.md`：它加入 Execution Controller，为 Agent 的步骤、模型调用、工具调用、运行时间和取消设置边界。
 
 课程继续演进时，这个目录会原地修改；每章的完整代码由仓库的 Git 标签保存，而不是复制成 `v0.0/`、`v0.1/` 等平行目录。
 
@@ -14,4 +14,4 @@ npm test
 npm run dev
 ```
 
-Agent 仍然可以修改和测试 Calculator；当模型停止调用工具时，Harness 会独立运行 `node --test calculator.test.js`，只有退出码为 0 才允许任务完成。
+Verification 决定“什么时候允许完成”，Execution Control 决定“什么时候必须停止”。第一次 Ctrl+C 是受控取消，第二次才会立即终止进程。
