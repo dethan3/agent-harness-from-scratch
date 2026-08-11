@@ -1,12 +1,20 @@
 import OpenAI from "openai";
 
-import { executeTool, toolDefinitions } from "./tools.js";
+import { createToolRuntime } from "./tools/index.js";
+import type { ToolResult } from "./tools/runtime.js";
 
 const INSTRUCTIONS = `
 You are a coding agent working inside a small JavaScript workspace.
 
-Inspect relevant files before answering. Tool paths are relative to the workspace root.
-Do not invent file contents or claim that you changed files: this version is read-only.
+You can inspect files, edit files, create files, and run development commands.
+
+- Inspect relevant files before editing them.
+- Do not invent file contents.
+- Prefer edit_file for small changes.
+- Use write_file when creating or intentionally replacing a complete file.
+- Use run_command when useful while debugging.
+- Tool paths are relative to the workspace root.
+- Do not claim that a tool succeeded unless its result says it succeeded.
 `.trim();
 
 function outputToInputItems(
@@ -20,6 +28,7 @@ export async function runAgent(
   model: string,
   task: string,
 ): Promise<string> {
+  const runtime = createToolRuntime();
   const input: OpenAI.Responses.ResponseInputItem[] = [
     { role: "user", content: task },
   ];
@@ -28,7 +37,7 @@ export async function runAgent(
     const response = await client.responses.create({
       model,
       instructions: INSTRUCTIONS,
-      tools: toolDefinitions,
+      tools: runtime.definitions,
       input,
       parallel_tool_calls: false,
     });
@@ -43,19 +52,23 @@ export async function runAgent(
     }
 
     for (const toolCall of toolCalls) {
-      let output: string;
+      let result: ToolResult;
 
       try {
         const args = JSON.parse(toolCall.arguments) as Record<string, unknown>;
-        output = await executeTool(toolCall.name, args);
-      } catch (error) {
-        output = error instanceof Error ? error.message : String(error);
+        result = await runtime.execute(toolCall.name, args);
+      } catch {
+        result = {
+          ok: false,
+          output: "",
+          error: "Tool arguments were not valid JSON",
+        };
       }
 
       input.push({
         type: "function_call_output",
         call_id: toolCall.call_id,
-        output,
+        output: JSON.stringify(result),
       });
     }
   }

@@ -13,6 +13,13 @@
       "chapter": "chatgpt/v0.1.md",
       "code": "my-agent",
       "previous": "v0.0"
+    },
+    {
+      "version": "v0.2",
+      "title": "Tool Runtime",
+      "chapter": "chatgpt/v0.2.md",
+      "code": "my-agent",
+      "previous": "v0.1"
     }
   ]
 }
