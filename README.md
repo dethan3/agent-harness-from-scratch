@@ -42,6 +42,39 @@
 
 课程维护者逐章加入代码和创建 Tag 时，遵循：[贡献与版本发布规范](CONTRIBUTING.md)。
 
+## 从 v0.0 开始学习
+
+先查看已经发布的课程版本：
+
+```bash
+./scripts/course list
+```
+
+把 v0.0 的完整代码导出到不会影响当前工作树的独立目录：
+
+```bash
+./scripts/course show v0.0
+cd .course/v0.0/my-agent
+npm ci
+npm run typecheck
+npm run dev
+```
+
+读完 v0.0 后，回到仓库根目录比较下一章：
+
+```bash
+./scripts/course diff v0.0 v0.1
+./scripts/course show v0.1
+```
+
+也可以让仓库自动从指定 Tag 导出干净副本并完成安装、类型检查、构建和测试：
+
+```bash
+./scripts/course verify v0.0
+```
+
+熟悉 Git 的读者仍然可以直接使用 `git switch --detach v0.0`；`scripts/course` 是面向初学者的学习界面，Git Tag 是底层不可变快照。
+
 ## 课程方法
 
 每一章都遵循同一个顺序：
