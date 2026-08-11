@@ -73,14 +73,19 @@ case "$command_name" in
     fi
 
     require_tag "$version"
-    verify_root="$(mktemp -d "${TMPDIR:-/tmp}/agent-course-verify.XXXXXX")"
+    mkdir -p "$repo_root/.course"
+    verify_root="$(mktemp -d "$repo_root/.course/verify.XXXXXX")"
     trap 'rm -rf "$verify_root"' EXIT
 
     git -C "$repo_root" archive "$version" my-agent | tar -x -C "$verify_root"
     cd "$verify_root/my-agent"
-    npm ci
+    npm ci --prefer-offline --no-audit --ignore-scripts
     npm run typecheck
-    npm run test --if-present
+    npm run build
+
+    if compgen -G "dist/test/*.test.js" >/dev/null; then
+      node --test dist/test/*.test.js
+    fi
     ;;
 
   help|-h|--help)
