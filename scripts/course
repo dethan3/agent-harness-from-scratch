@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+command_name="${1:-help}"
+
+usage() {
+  echo "Usage:"
+  echo "  ./scripts/course list"
+  echo "  ./scripts/course show <version>"
+  echo "  ./scripts/course diff <from> <to>"
+  echo "  ./scripts/course verify <version>"
+}
+
+require_tag() {
+  local version="$1"
+
+  if ! git -C "$repo_root" rev-parse --verify --quiet "refs/tags/$version" >/dev/null; then
+    echo "Unknown course version: $version" >&2
+    exit 1
+  fi
+}
+
+case "$command_name" in
+  list)
+    node -e '
+      const course = require(process.argv[1]);
+      for (const item of course.versions) {
+        console.log(`${item.version.padEnd(6)} ${item.title} -> ${item.chapter}`);
+      }
+    ' "$repo_root/course.json"
+    ;;
+
+  show)
+    version="${2:-}"
+    if [[ -z "$version" ]]; then
+      usage
+      exit 1
+    fi
+
+    require_tag "$version"
+    destination="$repo_root/.course/$version"
+
+    if [[ -e "$destination" ]]; then
+      echo "Course workspace already exists: $destination" >&2
+      exit 1
+    fi
+
+    mkdir -p "$destination"
+    git -C "$repo_root" archive "$version" my-agent | tar -x -C "$destination"
+    echo "$destination/my-agent"
+    ;;
+
+  diff)
+    from_version="${2:-}"
+    to_version="${3:-}"
+    if [[ -z "$from_version" || -z "$to_version" ]]; then
+      usage
+      exit 1
+    fi
+
+    require_tag "$from_version"
+    require_tag "$to_version"
+    git -C "$repo_root" diff "$from_version" "$to_version" -- my-agent
+    ;;
+
+  verify)
+    version="${2:-}"
+    if [[ -z "$version" ]]; then
+      usage
+      exit 1
+    fi
+
+    require_tag "$version"
+    verify_root="$(mktemp -d "${TMPDIR:-/tmp}/agent-course-verify.XXXXXX")"
+    trap 'rm -rf "$verify_root"' EXIT
+
+    git -C "$repo_root" archive "$version" my-agent | tar -x -C "$verify_root"
+    cd "$verify_root/my-agent"
+    npm ci
+    npm run typecheck
+    npm run test --if-present
+    ;;
+
+  help|-h|--help)
+    usage
+    ;;
+
+  *)
+    echo "Unknown command: $command_name" >&2
+    usage
+    exit 1
+    ;;
+esac

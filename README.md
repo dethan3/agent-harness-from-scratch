@@ -36,6 +36,12 @@
 
 另见：[前言：重新经历一次 Agent Harness 的诞生](docs/preface.md)
 
+仓库如何同时组织课程、代码、实验和版本快照，见：[课程仓库结构](docs/project-structure.md)。
+
+当前可运行实现位于：[my-agent](my-agent/README.md)。
+
+课程维护者逐章加入代码和创建 Tag 时，遵循：[贡献与版本发布规范](CONTRIBUTING.md)。
+
 ## 课程方法
 
 每一章都遵循同一个顺序：
@@ -65,40 +71,12 @@ Commit / Tag
 ## 最终版本线
 
 ```text
-v0.0-not-an-agent
-        ↓
-v0.1-agent-loop
-        ↓
-v0.2-tool-runtime
-        ↓
-v0.3-verification
-        ↓
-v0.4-execution-control
-        ↓
-v0.5-state-session
-        ↓
-v0.6-checkpoint
-        ↓
-v0.7-context-engine
-        ↓
-v0.8-reliability
-        ↓
-v0.9-idempotency
-        ↓
-v0.10-policy-hitl
-        ↓
-v0.11-observability
-        ↓
-v0.12-evaluation
-        ↓
-v0.13-extensions
-        ↓
-v0.14-subagents
-        ↓
-v0.15-durable
-        ↓
-v1.0-production-task
+v0.0 → v0.1 → v0.2 → v0.3 → v0.4 → v0.5 → v0.6 → v0.7
+  → v0.8 → v0.9 → v0.10 → v0.11 → v0.12 → v0.13 → v0.14
+  → v0.15 → v1.0
 ```
+
+版本号是正式 Git Tag；章节名称和核心问题由上面的学习路线说明。
 
 ## 两条贯穿全书的原则
 
@@ -111,19 +89,25 @@ v1.0-production-task
 理想情况下，每一个 Git Tag 都是一份完整、可运行的代码快照。教程正文只展示这一章真正新增或改变的关键代码；读者通过 Git 观察完整演化：
 
 ```bash
-git checkout v0.6-checkpoint
+git switch --detach v0.7
 
-git diff v0.5-state-session v0.6-checkpoint
+git diff v0.6 v0.7 -- my-agent
+```
+
+不加路径限制时，Diff 展示这一章的完整变化，包括文档、代码、实验和测试：
+
+```bash
+git diff v0.6 v0.7
 ```
 
 最终最值得看的 Diff：
 
 ```bash
-git diff v0.0-not-an-agent v1.0-production-task
+git diff v0.0 v1.0 -- my-agent
 ```
 
 它展示的不是“一个项目多了多少文件”，而是：**一个 LLM Call 是怎样被真实失败一层一层逼成 Agent Harness 的。**
 
 ## 当前仓库状态
 
-本仓库正在先落入完整课程正文，随后再按章节补齐对应可运行代码与 Git Tag。早期章节 v0.0–v0.10 的正文依据此前已经确定的章节设计、代码片段、实验和核心论点重建；v0.11–v1.0 保留当前完整课程稿的结构与内容。
+课程代码从 v0.0 开始按线性提交和不可变 Tag 演进。运行 `./scripts/course list` 查看已发布版本，使用 `./scripts/course show v0.0` 在 `.course/` 中生成独立学习副本。
