@@ -2,6 +2,11 @@ import OpenAI from "openai";
 
 import { createToolRuntime } from "./tools/index.js";
 import type { ToolResult } from "./tools/runtime.js";
+import type { TaskSpec } from "./task.js";
+import {
+  createVerificationFailureMessage,
+  verify,
+} from "./verification.js";
 
 const INSTRUCTIONS = `
 You are a coding agent working inside a small JavaScript workspace.
@@ -15,6 +20,9 @@ You can inspect files, edit files, create files, and run development commands.
 - Use run_command when useful while debugging.
 - Tool paths are relative to the workspace root.
 - Do not claim that a tool succeeded unless its result says it succeeded.
+
+When you believe the task is complete, stop calling tools and provide a concise final answer.
+The harness will independently verify the task. If verification fails, use the real output and continue.
 `.trim();
 
 function outputToInputItems(
@@ -26,11 +34,11 @@ function outputToInputItems(
 export async function runAgent(
   client: OpenAI,
   model: string,
-  task: string,
+  task: TaskSpec,
 ): Promise<string> {
   const runtime = createToolRuntime();
   const input: OpenAI.Responses.ResponseInputItem[] = [
-    { role: "user", content: task },
+    { role: "user", content: task.prompt },
   ];
 
   while (true) {
@@ -48,7 +56,17 @@ export async function runAgent(
     );
 
     if (toolCalls.length === 0) {
-      return response.output_text;
+      const verification = await verify(task.verification);
+
+      if (verification.passed) {
+        return response.output_text;
+      }
+
+      input.push({
+        role: "user",
+        content: createVerificationFailureMessage(verification),
+      });
+      continue;
     }
 
     for (const toolCall of toolCalls) {

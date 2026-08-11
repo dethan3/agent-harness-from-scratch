@@ -149,10 +149,13 @@ export async function runCommand(
   args: string[],
 ): Promise<CommandResult> {
   return new Promise((resolve, reject) => {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+
     const child = spawn(command, args, {
       cwd: WORKSPACE_ROOT,
       shell: false,
-      env: process.env,
+      env,
     });
     let stdout = "";
     let stderr = "";
