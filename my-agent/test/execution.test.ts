@@ -14,9 +14,19 @@ const policy: ExecutionPolicy = {
   timeoutMs: 60_000,
 };
 
-test("execution policy stops a second step", () => {
-  const controller = new ExecutionController(policy);
+test("execution counters start from persisted usage", () => {
+  const controller = new ExecutionController(policy, {
+    steps: 0,
+    modelCalls: 0,
+    toolCalls: 0,
+  });
+
   controller.beginStep();
+  assert.deepEqual(controller.usage, {
+    steps: 1,
+    modelCalls: 0,
+    toolCalls: 0,
+  });
   assert.throws(() => controller.beginStep(), (error) => {
     return error instanceof ExecutionLimitError && error.reason === "max_steps";
   });

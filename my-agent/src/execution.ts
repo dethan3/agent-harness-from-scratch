@@ -9,7 +9,6 @@ export interface ExecutionUsage {
   steps: number;
   modelCalls: number;
   toolCalls: number;
-  startedAt: number;
 }
 
 export type ExecutionStopReason =
@@ -52,15 +51,20 @@ export class ExecutionLimitError extends Error {
 }
 
 export class ExecutionController {
-  private readonly usageValue: ExecutionUsage = {
-    steps: 0,
-    modelCalls: 0,
-    toolCalls: 0,
-    startedAt: Date.now(),
-  };
+  private readonly usageValue: ExecutionUsage;
+  private readonly processStartedAt = Date.now();
   private cancelled = false;
 
-  constructor(private readonly policy: ExecutionPolicy) {}
+  constructor(
+    private readonly policy: ExecutionPolicy,
+    initialUsage?: ExecutionUsage,
+  ) {
+    this.usageValue = {
+      steps: initialUsage?.steps ?? 0,
+      modelCalls: initialUsage?.modelCalls ?? 0,
+      toolCalls: initialUsage?.toolCalls ?? 0,
+    };
+  }
 
   get usage(): ExecutionUsage {
     return { ...this.usageValue };
@@ -77,7 +81,7 @@ export class ExecutionController {
   }
 
   private assertWithinDeadline(): void {
-    const elapsed = Date.now() - this.usageValue.startedAt;
+    const elapsed = Date.now() - this.processStartedAt;
 
     if (elapsed >= this.policy.timeoutMs) {
       throw new ExecutionLimitError(
@@ -94,34 +98,40 @@ export class ExecutionController {
 
   beginStep(): void {
     this.assertCanContinue();
+
     if (this.usageValue.steps >= this.policy.maxSteps) {
       throw new ExecutionLimitError(
         "max_steps",
         `Maximum steps reached: ${this.policy.maxSteps}`,
       );
     }
+
     this.usageValue.steps += 1;
   }
 
   beforeModelCall(): void {
     this.assertCanContinue();
+
     if (this.usageValue.modelCalls >= this.policy.maxModelCalls) {
       throw new ExecutionLimitError(
         "max_model_calls",
         `Maximum model calls reached: ${this.policy.maxModelCalls}`,
       );
     }
+
     this.usageValue.modelCalls += 1;
   }
 
   beforeToolCall(): void {
     this.assertCanContinue();
+
     if (this.usageValue.toolCalls >= this.policy.maxToolCalls) {
       throw new ExecutionLimitError(
         "max_tool_calls",
         `Maximum tool calls reached: ${this.policy.maxToolCalls}`,
       );
     }
+
     this.usageValue.toolCalls += 1;
   }
 }

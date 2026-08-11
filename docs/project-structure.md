@@ -236,3 +236,5 @@ Tag 发布后不移动。如果已经发布的历史版本必须修正，应创�
 `my-agent/` 是后续章节继续修改的唯一代码树；它的具体版本由当前 Checkout 的课程 Tag 决定。`main` 指向已经发布的最新课程版本。
 
 课程索引位于仓库根目录的 `course.json`，辅助命令位于 `scripts/course`。
+
+暂不提前实现的机制和发布工作见 [`deferred-issues.md`](deferred-issues.md)。

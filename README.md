@@ -38,7 +38,7 @@
 
 仓库如何同时组织课程、代码、实验和版本快照，见：[课程仓库结构](docs/project-structure.md)。
 
-当前可运行实现位于：[my-agent](my-agent/README.md)。
+当前可运行实现位于：[my-agent](my-agent/README.md)。已经识别但刻意留给后续章节的问题记录在：[暂缓问题](docs/deferred-issues.md)。
 
 课程维护者逐章加入代码和创建 Tag 时，遵循：[贡献与版本发布规范](CONTRIBUTING.md)。
 
@@ -110,4 +110,4 @@ git diff v0.0 v1.0 -- my-agent
 
 ## 当前仓库状态
 
-课程代码从 v0.0 开始按线性提交和不可变 Tag 演进。运行 `./scripts/course list` 查看已发布版本，使用 `./scripts/course show v0.0` 在 `.course/` 中生成独立学习副本。
+课程代码已经从 v0.0 到 v0.5 按线性提交和不可变 Tag 演进。运行 `./scripts/course list` 查看已发布版本，使用 `./scripts/course show v0.0` 在 `.course/` 中生成独立学习副本。

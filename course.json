@@ -34,6 +34,13 @@
       "chapter": "chatgpt/v0.4.md",
       "code": "my-agent",
       "previous": "v0.3"
+    },
+    {
+      "version": "v0.5",
+      "title": "State and Session",
+      "chapter": "chatgpt/v0.5.md",
+      "code": "my-agent",
+      "previous": "v0.4"
     }
   ]
 }
