@@ -6,6 +6,13 @@
       "chapter": "chatgpt/v0.0.md",
       "code": "my-agent",
       "previous": null
+    },
+    {
+      "version": "v0.1",
+      "title": "Agent Loop",
+      "chapter": "chatgpt/v0.1.md",
+      "code": "my-agent",
+      "previous": "v0.0"
     }
   ]
 }

@@ -1,6 +1,8 @@
 import "dotenv/config";
 import OpenAI from "openai";
 
+import { runAgent } from "./agent.js";
+
 const apiKey = process.env.OPENAI_API_KEY;
 const model = process.env.OPENAI_MODEL;
 
@@ -13,22 +15,14 @@ if (!model) {
 }
 
 const client = new OpenAI({ apiKey });
-const response = await client.responses.create({
-  model,
-  instructions: `
-You are an experienced software engineer.
-
-Analyze software engineering problems carefully.
-If you do not have enough information, say what information is missing.
-Do not pretend that you have accessed files or executed commands.
-  `.trim(),
-  input: `
+const task =
+  process.argv.slice(2).join(" ").trim() ||
+  `
 A JavaScript project contains a bug in calculator.js.
 
 The multiply() function returns the wrong result.
 
-Please investigate the bug and fix it.
-  `.trim(),
-});
+Inspect the workspace, identify the cause, and explain what should be changed.
+  `.trim();
 
-console.log(response.output_text);
+console.log(await runAgent(client, model, task));
