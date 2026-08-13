@@ -1,0 +1,4 @@
+node_modules/
+.env
+v*/dist/
+v*/.my-agent/

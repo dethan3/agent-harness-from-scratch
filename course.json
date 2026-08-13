@@ -3,44 +3,121 @@
     {
       "version": "v0.0",
       "title": "Not an Agent",
-      "chapter": "chatgpt/v0.0.md",
-      "code": "my-agent",
+      "chapter": "course/v0.0.md",
+      "code": "code/v0.0",
       "previous": null
     },
     {
       "version": "v0.1",
       "title": "Agent Loop",
-      "chapter": "chatgpt/v0.1.md",
-      "code": "my-agent",
+      "chapter": "course/v0.1.md",
+      "code": "code/v0.1",
       "previous": "v0.0"
     },
     {
       "version": "v0.2",
       "title": "Tool Runtime",
-      "chapter": "chatgpt/v0.2.md",
-      "code": "my-agent",
+      "chapter": "course/v0.2.md",
+      "code": "code/v0.2",
       "previous": "v0.1"
     },
     {
       "version": "v0.3",
       "title": "External Verification",
-      "chapter": "chatgpt/v0.3.md",
-      "code": "my-agent",
+      "chapter": "course/v0.3.md",
+      "code": "code/v0.3",
       "previous": "v0.2"
     },
     {
       "version": "v0.4",
       "title": "Execution Control",
-      "chapter": "chatgpt/v0.4.md",
-      "code": "my-agent",
+      "chapter": "course/v0.4.md",
+      "code": "code/v0.4",
       "previous": "v0.3"
     },
     {
       "version": "v0.5",
       "title": "State and Session",
-      "chapter": "chatgpt/v0.5.md",
-      "code": "my-agent",
+      "chapter": "course/v0.5.md",
+      "code": "code/v0.5",
       "previous": "v0.4"
+    },
+    {
+      "version": "v0.6",
+      "title": "Checkpoint",
+      "chapter": "course/v0.6.md",
+      "code": "code/v0.6",
+      "previous": "v0.5"
+    },
+    {
+      "version": "v0.7",
+      "title": "Context Engine",
+      "chapter": "course/v0.7.md",
+      "code": "code/v0.7",
+      "previous": "v0.6"
+    },
+    {
+      "version": "v0.8",
+      "title": "Reliability",
+      "chapter": "course/v0.8.md",
+      "code": "code/v0.8",
+      "previous": "v0.7"
+    },
+    {
+      "version": "v0.9",
+      "title": "Idempotency",
+      "chapter": "course/v0.9.md",
+      "code": "code/v0.9",
+      "previous": "v0.8"
+    },
+    {
+      "version": "v0.10",
+      "title": "Policy and HITL",
+      "chapter": "course/v0.10.md",
+      "code": "code/v0.10",
+      "previous": "v0.9"
+    },
+    {
+      "version": "v0.11",
+      "title": "Observability",
+      "chapter": "course/v0.11.md",
+      "code": "code/v0.11",
+      "previous": "v0.10"
+    },
+    {
+      "version": "v0.12",
+      "title": "Evaluation",
+      "chapter": "course/v0.12.md",
+      "code": "code/v0.12",
+      "previous": "v0.11"
+    },
+    {
+      "version": "v0.13",
+      "title": "Extensions",
+      "chapter": "course/v0.13.md",
+      "code": "code/v0.13",
+      "previous": "v0.12"
+    },
+    {
+      "version": "v0.14",
+      "title": "Subagents",
+      "chapter": "course/v0.14.md",
+      "code": "code/v0.14",
+      "previous": "v0.13"
+    },
+    {
+      "version": "v0.15",
+      "title": "Durable Execution",
+      "chapter": "course/v0.15.md",
+      "code": "code/v0.15",
+      "previous": "v0.14"
+    },
+    {
+      "version": "v1.0",
+      "title": "Production Integration",
+      "chapter": "course/v1.0.md",
+      "code": "code/v1.0",
+      "previous": "v0.15"
     }
   ]
 }

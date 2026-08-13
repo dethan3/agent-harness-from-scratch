@@ -2,85 +2,133 @@
 
 > 从 v0.0 到 v1.0，亲手构建一个真实 Coding Agent
 
-**Slogan：模型决定 Agent 能做什么，Harness 决定 Agent 能不能一直做下去。**
+**模型决定 Agent 能做什么，Harness 决定 Agent 能不能一直做下去。**
 
-这不是一门从框架 API 开始的 Agent 教程。
+这不是一门从框架 API 开始的 Agent 教程。我们从一个最普通的 LLM Call 出发，每一章先制造一个真实失败，再让失败逼出新的 Harness 机制，直到最终完成一次接近真实生产流程的 Coding Agent Task。
 
-我们从一个最普通的 LLM Call 出发，每一章先制造一个真实失败，再让失败逼出新的 Harness 机制：Tool Runtime、Verification、Execution Control、State、Checkpoint、Context Engine、Reliability、Idempotency、HITL、Observability、Evaluation、Extensions、Subagents、Durable Execution……直到最终完成一次接近真实生产流程的 Coding Agent Task。
+`course/` 是唯一的课程正文，每个章节在 `code/vX` 中都有一份完整源码。所有版本共享 `code/package.json`、环境变量模板和一套依赖。
 
-这门课程真正想训练的不是“记住一个最终架构”，而是：
+第一次阅读建议先看[课程前言](course/preface.md)，再从 v0.0 开始。
 
-> **当一个 Agent 在真实世界失败时，你能够判断缺的是模型能力，还是 Harness Mechanism，并重新推导出解决方案。**
+## 从 v0.0 开始
 
-## 学习路线
+打开课程第一章和对应代码：
 
-| 版本 | 章节 | 核心问题 |
-|---|---|---|
-| v0.0 | [它还不是 Agent](docs/00-v0.0-not-an-agent.md) | LLM 为什么还不是 Agent？ |
-| v0.1 | [让 Agent 第一次动起来](docs/01-v0.1-agent-loop.md) | Tool Call 如何形成闭环？ |
-| v0.2 | [让 Agent 真正修改代码](docs/02-v0.2-tool-runtime.md) | Tool 为什么需要 Runtime？ |
-| v0.3 | [Agent 怎么知道自己真的做对了？](docs/03-v0.3-verification.md) | Model Completion 能相信吗？ |
-| v0.4 | [让失控的 Agent 停下来](docs/04-v0.4-execution-control.md) | 无限 Loop 怎么控制？ |
-| v0.5 | [让 Agent 记住自己正在做什么](docs/05-v0.5-state-session.md) | Process 重启后任务还在吗？ |
-| v0.6 | [杀掉 Agent，然后让它继续工作](docs/06-v0.6-checkpoint.md) | Persistence 为什么还不够？ |
-| v0.7 | [为什么 Agent 工作越久越笨？](docs/07-v0.7-context-engine.md) | History 为什么不能等于 Context？ |
-| v0.8 | [Tool 为什么总有一天会失败？](docs/08-v0.8-reliability.md) | Timeout / Retry 怎样才安全？ |
-| v0.9 | [为什么 Retry 反而创建了两个 PR？](docs/09-v0.9-idempotency.md) | Side Effect 如何安全重试？ |
-| v0.10 | [Agent 能做，不代表 Agent 应该做](docs/10-v0.10-policy-hitl.md) | 权限、Policy 与 Human Approval |
-| v0.11 | [Agent 失败了，到底为什么？](docs/11-v0.11-observability.md) | Event / Span / Trace |
-| v0.12 | [我们真的让 Agent 变好了吗？](docs/12-v0.12-evaluation.md) | Dataset / Eval / Regression |
-| v0.13 | [Harness 核心越来越大怎么办？](docs/13-v0.13-extensions.md) | Small Core + Extensions |
-| v0.14 | [一个 Agent 为什么要把工作交给另一个 Agent？](docs/14-v0.14-subagents.md) | Delegation / Context Isolation |
-| v0.15 | [Agent 可以睡一天再继续工作吗？](docs/15-v0.15-durable.md) | Durable Wait / Event / Resume |
-| v1.0 | [现在，让它真正完成一次工作](docs/16-v1.0-production-task.md) | Issue → PR → CI 全链路整合 |
+- 课程：[course/v0.0.md](course/v0.0.md)
+- 代码：[code/v0.0](code/v0.0/)
 
-另见：[前言：重新经历一次 Agent Harness 的诞生](docs/preface.md)
+在终端运行：
 
-仓库如何同时组织课程、代码、实验和版本快照，见：[课程仓库结构](docs/project-structure.md)。
+```bash
+./scripts/course setup
+cp code/.env.example code/.env
+cd code
+npm run typecheck -- v0.0
+npm run dev -- v0.0
+```
 
-当前可运行实现位于：[my-agent](my-agent/README.md)。已经识别但刻意留给后续章节的问题记录在：[暂缓问题](docs/deferred-issues.md)。
-
-课程维护者逐章加入代码和创建 Tag 时，遵循：[贡献与版本发布规范](CONTRIBUTING.md)。
-
-## 从 v0.0 开始学习
-
-先查看已经发布的课程版本：
+读完后回到仓库根目录，继续阅读 [v0.1](course/v0.1.md) 并打开 [code/v0.1](code/v0.1/)。所有已完成版本可以这样查看：
 
 ```bash
 ./scripts/course list
 ```
 
-把 v0.0 的完整代码导出到不会影响当前工作树的独立目录：
+## 已完成课程与代码
 
-```bash
-./scripts/course show v0.0
-cd .course/v0.0/my-agent
-npm ci
-npm run typecheck
-npm run dev
+| 版本 | 课程 | 完整代码 | 核心变化 |
+|---|---|---|---|
+| v0.0 | [它还不是 Agent](course/v0.0.md) | [code/v0.0](code/v0.0/) | 单次 Model Call |
+| v0.1 | [让 Agent 第一次动起来](course/v0.1.md) | [code/v0.1](code/v0.1/) | Agent Loop 与只读工具 |
+| v0.2 | [让 Agent 真正修改代码](course/v0.2.md) | [code/v0.2](code/v0.2/) | Tool Runtime 与写入工具 |
+| v0.3 | [Agent 怎么知道自己真的做对了？](course/v0.3.md) | [code/v0.3](code/v0.3/) | External Verification |
+| v0.4 | [让失控的 Agent 停下来](course/v0.4.md) | [code/v0.4](code/v0.4/) | Execution Control |
+| v0.5 | [让 Agent 记住自己正在做什么](course/v0.5.md) | [code/v0.5](code/v0.5/) | State 与 Session |
+| v0.6 | [杀掉 Agent，然后让它继续工作](course/v0.6.md) | [code/v0.6](code/v0.6/) | Checkpoint 与 Recovery |
+| v0.7 | [为什么 Agent 工作越久越笨？](course/v0.7.md) | [code/v0.7](code/v0.7/) | Context Engine 与 Artifact |
+| v0.8 | [Tool 为什么总有一天会失败？](course/v0.8.md) | [code/v0.8](code/v0.8/) | Reliability、Retry 与 Timeout |
+| v0.9 | [为什么 Retry 反而创建了两个 PR？](course/v0.9.md) | [code/v0.9](code/v0.9/) | Idempotency 与 Side-effect Ledger |
+| v0.10 | [Agent 能不能执行任何 Shell？](course/v0.10.md) | [code/v0.10](code/v0.10/) | Policy 与 Human Approval |
+| v0.11 | [Agent 失败了，到底为什么？](course/v0.11.md) | [code/v0.11](code/v0.11/) | Event、Trace 与 Span |
+| v0.12 | [我们真的让 Agent 变好了吗？](course/v0.12.md) | [code/v0.12](code/v0.12/) | 隔离评测、约束与回归比较 |
+| v0.13 | [Harness 核心越来越大怎么办？](course/v0.13.md) | [code/v0.13](code/v0.13/) | 受控 Extension API |
+| v0.14 | [为什么把工作交给另一个 Agent？](course/v0.14.md) | [code/v0.14](code/v0.14/) | Subagent、权限衰减与共享预算 |
+| v0.15 | [Agent 可以睡一天再继续吗？](course/v0.15.md) | [code/v0.15](code/v0.15/) | Durable Wait 与外部事件 |
+| v1.0 | [完整 Production Task](course/v1.0.md) | [code/v1.0](code/v1.0/) | Issue → PR → CI 全链路整合 |
+
+课程发布前仍需完成的工作见[课程完善计划](COURSE_IMPROVEMENTS.md)，贡献和新版本加入方式见[贡献规范](CONTRIBUTING.md)。刻意保留的技术边界与可选扩展记录在[待处理事项](DEFERRED_ISSUES.md)。
+
+## 仓库结构与版本规则
+
+```text
+agent-harness-from-scratch/
+├── README.md
+├── CONTRIBUTING.md
+├── COURSE_IMPROVEMENTS.md
+├── DEFERRED_ISSUES.md
+├── course.json                  # 章节、版本与代码目录的映射
+├── course/                      # 唯一课程正文与前言
+│   ├── preface.md
+│   ├── v0.0.md
+│   └── ...
+├── code/                        # 共享依赖 + 每章显式源码
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── .env.example
+│   ├── node_modules/            # 本地只安装一份，不进入 Git
+│   ├── tsconfig.base.json
+│   ├── scripts/
+│   ├── v0.0/
+│   └── ... v1.0/
+└── scripts/course               # 查询、比较与验证入口
 ```
 
-读完 v0.0 后，回到仓库根目录比较下一章：
+课程采用“每章一个显式完整代码目录”的版本模型。`code/v0.0` 到 `code/v1.0` 都是可以独立阅读、构建和测试的项目，不是代码片段或只包含本章变化的补丁。依赖清单、lockfile、环境变量和 TypeScript 通用配置放在 `code/` 根目录共享，因此只需要安装一份 `node_modules`。
 
-```bash
-./scripts/course diff v0.0 v0.1
-./scripts/course show v0.1
+显式目录虽然会重复少量源码，但读者可以直接从 v0.0 开始，也能在编辑器中左右比较相邻版本。Git 负责提交、审查、回滚和发布，不再承担读者查找课程代码的主要职责。
+
+`course.json` 是课程正文和代码版本的机器可读映射。每章应链接本章代码，v0.1 之后还应链接上一版本；每个代码目录的 README 则反向链接课程正文与上一版本。正文只保留解释机制所需的片段，完整实现以 `code/vX` 为准。
+
+每个版本必须满足：
+
+1. 使用共享依赖独立运行。
+2. TypeScript 类型检查、构建和已有测试通过。
+3. 具有本章 Failure Experiment 或可验证的不变量。
+4. 不依赖后续版本才存在的文件。
+5. 不提交 `.env`、`node_modules`、`dist`、Session、Checkpoint 或 Trace。
+6. 已发布旧版本默认不可变；必要修正应限制在受影响版本并重新验证。
+
+增加下一章时，从上一版本复制完整源码目录，只在新目录实现本章机制，再更新正文、代码 README、`course.json` 和根 README。详细步骤见[贡献规范](CONTRIBUTING.md)。
+
+## 在编辑器中比较版本
+
+显式版本目录是课程的主要比较方式。例如学习 v0.10 时，可以在编辑器中左右打开：
+
+```text
+code/v0.9/src/agent.ts  │  code/v0.10/src/agent.ts
 ```
 
-也可以让仓库自动从指定 Tag 导出干净副本并完成安装、类型检查、构建和测试：
+VS Code 中先对左侧文件选择 **Select for Compare**，再对右侧文件选择 **Compare with Selected**。辅助命令会给出两个绝对路径以及可复制的 VS Code 命令：
 
 ```bash
-./scripts/course verify v0.0
+./scripts/course compare v0.9 v0.10 src/agent.ts
 ```
 
-熟悉 Git 的读者仍然可以直接使用 `git switch --detach v0.0`；`scripts/course` 是面向初学者的学习界面，Git Tag 是底层不可变快照。
+也可以直接验证任意版本：
+
+```bash
+./scripts/course verify v0.10
+```
+
+依赖只需在 `code/` 安装一次。完整命令见：[课程代码说明](code/README.md)。
+
+Git 仍然负责管理和发布整个仓库，但学习者无需切换 Tag 或从历史中导出代码。
 
 ## 课程方法
 
 每一章都遵循同一个顺序：
 
 ```text
-起始版本
+打开上一版本
 ↓
 给 Agent 一个真实任务
 ↓
@@ -90,18 +138,16 @@ npm run dev
 ↓
 推导 Harness Mechanism
 ↓
-手写最小实现
+在新版本中手写最小实现
 ↓
-实验验证
+实验与测试验证
 ↓
-Commit / Tag
-↓
-比较前后版本
+在编辑器中比较前后版本
 ```
 
 不要一开始照着最终目录搭架构。真正重要的是重新经历：**为什么这个目录、这个状态、这个边界会被逼出来。**
 
-## 最终版本线
+## 完整版本线
 
 ```text
 v0.0 → v0.1 → v0.2 → v0.3 → v0.4 → v0.5 → v0.6 → v0.7
@@ -109,38 +155,4 @@ v0.0 → v0.1 → v0.2 → v0.3 → v0.4 → v0.5 → v0.6 → v0.7
   → v0.15 → v1.0
 ```
 
-版本号是正式 Git Tag；章节名称和核心问题由上面的学习路线说明。
-
-## 两条贯穿全书的原则
-
-> **模型决定 Agent 能做什么，Harness 决定 Agent 能不能一直做下去。**
-
 > **Agent 可以死，Worker 可以死，但 Task 不能死。**
-
-## 代码仓库的最终教学方式
-
-理想情况下，每一个 Git Tag 都是一份完整、可运行的代码快照。教程正文只展示这一章真正新增或改变的关键代码；读者通过 Git 观察完整演化：
-
-```bash
-git switch --detach v0.7
-
-git diff v0.6 v0.7 -- my-agent
-```
-
-不加路径限制时，Diff 展示这一章的完整变化，包括文档、代码、实验和测试：
-
-```bash
-git diff v0.6 v0.7
-```
-
-最终最值得看的 Diff：
-
-```bash
-git diff v0.0 v1.0 -- my-agent
-```
-
-它展示的不是“一个项目多了多少文件”，而是：**一个 LLM Call 是怎样被真实失败一层一层逼成 Agent Harness 的。**
-
-## 当前仓库状态
-
-课程代码已经从 v0.0 到 v0.5 按线性提交和不可变 Tag 演进。运行 `./scripts/course list` 查看已发布版本，使用 `./scripts/course show v0.0` 在 `.course/` 中生成独立学习副本。

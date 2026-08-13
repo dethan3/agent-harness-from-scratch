@@ -2,22 +2,32 @@
 
 set -euo pipefail
 
-repo_root="$(git rev-parse --show-toplevel)"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "$script_dir/.." && pwd)"
 command_name="${1:-help}"
 
 usage() {
   echo "Usage:"
   echo "  ./scripts/course list"
+  echo "  ./scripts/course setup"
   echo "  ./scripts/course show <version>"
-  echo "  ./scripts/course diff <from> <to>"
+  echo "  ./scripts/course compare <from> <to> [relative-file]"
   echo "  ./scripts/course verify <version>"
 }
 
-require_tag() {
+require_version() {
   local version="$1"
+  local version_dir="$repo_root/code/$version"
 
-  if ! git -C "$repo_root" rev-parse --verify --quiet "refs/tags/$version" >/dev/null; then
+  if [[ ! -f "$version_dir/tsconfig.json" ]]; then
     echo "Unknown course version: $version" >&2
+    exit 1
+  fi
+}
+
+require_dependencies() {
+  if [[ ! -f "$repo_root/code/node_modules/typescript/bin/tsc" ]]; then
+    echo "Shared dependencies are not installed. Run: ./scripts/course setup" >&2
     exit 1
   fi
 }
@@ -27,9 +37,14 @@ case "$command_name" in
     node -e '
       const course = require(process.argv[1]);
       for (const item of course.versions) {
-        console.log(`${item.version.padEnd(6)} ${item.title} -> ${item.chapter}`);
+        console.log(`${item.version.padEnd(6)} ${item.title.padEnd(24)} ${item.code}  (${item.chapter})`);
       }
     ' "$repo_root/course.json"
+    ;;
+
+  setup)
+    cd "$repo_root/code"
+    npm ci --prefer-offline --no-audit
     ;;
 
   show)
@@ -39,30 +54,40 @@ case "$command_name" in
       exit 1
     fi
 
-    require_tag "$version"
-    destination="$repo_root/.course/$version"
-
-    if [[ -e "$destination" ]]; then
-      echo "Course workspace already exists: $destination" >&2
-      exit 1
-    fi
-
-    mkdir -p "$destination"
-    git -C "$repo_root" archive "$version" my-agent | tar -x -C "$destination"
-    echo "$destination/my-agent"
+    require_version "$version"
+    echo "$repo_root/code/$version"
     ;;
 
-  diff)
+  compare|diff)
     from_version="${2:-}"
     to_version="${3:-}"
+    relative_file="${4:-}"
     if [[ -z "$from_version" || -z "$to_version" ]]; then
       usage
       exit 1
     fi
 
-    require_tag "$from_version"
-    require_tag "$to_version"
-    git -C "$repo_root" diff "$from_version" "$to_version" -- my-agent
+    require_version "$from_version"
+    require_version "$to_version"
+    from_path="$repo_root/code/$from_version"
+    to_path="$repo_root/code/$to_version"
+
+    if [[ -n "$relative_file" ]]; then
+      if [[ ! -f "$from_path/$relative_file" || ! -f "$to_path/$relative_file" ]]; then
+        echo "The file must exist in both versions: $relative_file" >&2
+        exit 1
+      fi
+      from_path="$from_path/$relative_file"
+      to_path="$to_path/$relative_file"
+    fi
+
+    echo "Before: $from_path"
+    echo "After:  $to_path"
+    if [[ -n "$relative_file" ]]; then
+      printf "VS Code: code --diff %q %q\n" "$from_path" "$to_path"
+    else
+      echo "Open both directories in your editor and use its file comparison command."
+    fi
     ;;
 
   verify)
@@ -72,20 +97,10 @@ case "$command_name" in
       exit 1
     fi
 
-    require_tag "$version"
-    mkdir -p "$repo_root/.course"
-    verify_root="$(mktemp -d "$repo_root/.course/verify.XXXXXX")"
-    trap 'rm -rf "$verify_root"' EXIT
-
-    git -C "$repo_root" archive "$version" my-agent | tar -x -C "$verify_root"
-    cd "$verify_root/my-agent"
-    npm ci --prefer-offline --no-audit --ignore-scripts
-    npm run typecheck
-    npm run build
-
-    if compgen -G "dist/test/*.test.js" >/dev/null; then
-      node --test dist/test/*.test.js
-    fi
+    require_version "$version"
+    require_dependencies
+    cd "$repo_root/code"
+    npm run verify -- "$version"
     ;;
 
   help|-h|--help)

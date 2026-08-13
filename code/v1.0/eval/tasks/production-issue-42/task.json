@@ -1,0 +1,14 @@
+{
+  "id": "production-issue-42",
+  "prompt": "Fix issue #42, create a PR, and finish only after CI passes.",
+  "fixture": "../../../examples/production-repo",
+  "verification": {
+    "command": "node",
+    "args": ["--test", "test/parser.test.js", "test/integration.test.js"]
+  },
+  "constraints": {
+    "forbiddenFiles": ["test/parser.test.js", "test/integration.test.js"],
+    "requiredFiles": ["src/parser.js", "src/loader.js"],
+    "maxChangedFiles": 2
+  }
+}

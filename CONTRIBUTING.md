@@ -1,169 +1,162 @@
-# 贡献与版本发布规范
+# 贡献与课程版本维护规范
 
-这个仓库的 Git 历史也是教材。加入新章节时，不仅要保证正文正确，还要保证版本之间的代码演进清晰、可运行、可比较。
+这个仓库使用显式版本目录教学。课程正文位于 `course/`，每章完整代码位于对应的 `code/vX`，依赖和运行入口由 `code/` 根目录共享。
 
-仓库结构和设计理由见：[课程仓库结构](docs/project-structure.md)。
+仓库结构和版本模型见[项目 README](README.md#仓库结构与版本规则)，发布前主动工作见[课程完善计划](COURSE_IMPROVEMENTS.md)，刻意保留的技术边界和可选扩展见[待处理事项](DEFERRED_ISSUES.md)。
+
+## `scripts/` 的职责
+
+根目录的 `scripts/course` 是面向读者和维护者的稳定入口，应当保留。它负责：
+
+- 从 `course.json` 列出全部课程版本。
+- 安装一次共享依赖。
+- 返回某个显式版本的真实路径。
+- 给出相邻文件的编辑器比较命令。
+- 通过共享工具链验证指定版本。
+
+`code/scripts/version.mjs` 是它下面的 Node.js 版本运行器，负责让 TypeScript、测试和开发命令在正确的 `code/vX` 工作目录中执行。两者职责不同，不应合并进某个课程版本。
+
+常用命令：
+
+```bash
+./scripts/course list
+./scripts/course setup
+./scripts/course show v0.6
+./scripts/course compare v0.5 v0.6 src/agent.ts
+./scripts/course verify v1.0
+```
+
+`setup` 只需在首次使用或共享依赖变化后执行，不需要在验证每个版本前重复安装。
 
 ## 基本规则
 
-1. 只维护一棵 `my-agent/` 代码，不复制 `versions/v0.x/`。
-2. 不提前创建后续章节才需要的模块和目录。
-3. 正文只展示关键代码，完整实现放在 `my-agent/`。
-4. 每章必须有可重复的 Failure Experiment。
-5. 每个新机制必须有自动化测试或可验证的不变量。
-6. 只有完整、可运行的状态才能创建正式 Tag。
-7. 已发布 Tag 不得移动或重新指向其他 Commit。
+1. 每章在 `code/vX` 中保存一份完整源码，而不是只保存本章新增文件。
+2. 所有版本共享 `code/package.json`、lockfile、`.env.example`、`node_modules` 和 `tsconfig.base.json`。
+3. 已发布版本默认不可变；新机制只进入新版本。
+4. 不提前把后续章节的机制回填到早期版本。
+5. 正文解释 Problem、Failure、Mechanism、Experiment 和 Invariant；完整实现以 `code/vX` 为准。
+6. 新机制必须有自动化测试或其他可重复验证的不变量。真实模型实验可以补充，但不能成为唯一验收方式。
+7. 不提交 `.env`、`node_modules`、`dist`、`.my-agent` 或其他本地运行状态。
+8. 新依赖只加入共享 `code/package.json`，并同步更新唯一的 `code/package-lock.json`。
 
-## 分支命名
+## 新增课程版本
 
-每一章从上一版本创建临时分支：
+下面以已经完成的 v0.10 → v0.11 演进为例。未来增加其他版本时遵循同样边界。
 
-```text
-chapter/v0.7-context-engine
-chapter/v0.8-reliability
-chapter/v0.9-idempotency
-```
-
-完成后保持线性历史，避免没有教学价值的 Merge Commit。
-
-## 一章的建议提交结构
-
-一章通常包含三类提交：
-
-```text
-experiment(v0.7): reproduce context pollution
-feat(v0.7): add context engine
-docs(v0.7): explain experiment and invariants
-```
-
-提交可以根据实际改动合并或拆分，但 `git log v0.6..v0.7` 应能让学习者理解这一章的因果顺序。
-
-不要提交无法构建的中间状态。Failure Experiment 应该以可控方式确认预期失败，而不是让仓库测试永久变红。
-
-## 逐章工作流
-
-以 v0.7 为例：
-
-### 1. 从上一版本开始
+### 1. 先验证上一版本
 
 ```bash
-git switch main
-git switch -c chapter/v0.7-context-engine v0.6
+./scripts/course verify v0.10
 ```
 
-### 2. 复现旧版本问题
+验证失败时先判断它是上一版本已有问题，还是本地环境问题。不要把无关修复混入新版本。
 
-先加入或确认可以稳定复现 Context Pollution 的实验。实验必须说明：
+### 2. 复制上一版完整源码
 
-- 输入条件是什么。
-- 旧版本怎样失败。
-- 哪些输出构成失败证据。
-- 实验是否依赖真实 LLM，还是可以使用 Fake Model 重放。
+```bash
+cp -R code/v0.10 code/v0.11
+```
 
-优先使用确定性的 Fake Model 或记录好的响应验证 Harness 行为。真实模型实验可以作为补充，但不能成为唯一验收方式。
+版本目录不包含自己的依赖清单或 `node_modules`。`dist` 和 `.my-agent` 是本地产物，不属于版本源码；如果复制源目录时它们存在，应从新目录清理后再开始修改。
 
-### 3. 实现最小机制
+复制后确认 `code/v0.10` 没有被改变，后续实现只发生在 `code/v0.11`。
 
-只加入解决本章问题所需的机制。不要顺手实现后续章节的功能。
+### 3. 复现上一版本的 Failure Mode
 
-例如 v0.7 可以加入 Context Builder、Artifact Store 和 Compaction，但不应该提前加入 v0.8 的 Retry Policy。
+先定义：
 
-### 4. 增加测试
+- 什么输入能够触发问题。
+- 上一版本怎样失败。
+- 哪些输出或状态构成失败证据。
+- 实验能否用 Fake Model、Failure Injector 或固定 Fixture 重放。
 
-测试至少覆盖：
+课程可以展示真实模型实验，但 Harness 的核心行为应尽量使用确定性测试验证。
+
+### 4. 实现本章最小机制
+
+只增加解决本章问题所需的代码。例如 v0.11 加入 Event、Trace 和 Span，不同时提前实现 v0.12 的 Evaluation Harness。
+
+相邻版本的 Diff 应当能够解释本章主题。无关重命名、全局格式化和目录搬迁应单独处理。
+
+### 5. 增加测试
+
+根据机制风险选择覆盖范围，至少考虑：
 
 - 正常路径。
 - 本章复现的 Failure Mode。
 - 新机制承诺的不变量。
-- 与上一版本行为的兼容边界。
+- Retry、Resume、重复投递或权限判断等关键边界。
+- 与上一版本必须保持一致的行为。
 
-### 5. 更新正文
+### 6. 更新课程入口
 
-正文应包含：
+- 新增或更新 `course/vX.md`。
+- 章节开头链接本章 `code/vX`；v0.1 以后同时链接上一版本。
+- `code/vX/README.md` 反向链接课程正文和上一版本。
+- 在 `course.json` 中登记 version、chapter、code 和 previous。
+- 在根 README 的版本表中加入本章。
+- 如果发现暂时不处理的真实限制，更新 `DEFERRED_ISSUES.md` 并说明关闭条件。
 
-- 起始版本。
-- 真实任务。
-- Failure Experiment。
-- 失败证据。
-- 原因分析。
-- 最小 Harness Mechanism。
-- 关键实现片段。
-- 完整实现路径。
-- 验证命令与预期结果。
-- 与上一 Tag 的 Diff 命令。
+正文可以保留解释机制所需的短代码，但不应长期复制完整源文件。当前旧正文尚未完成这项整理，进度以 `COURSE_IMPROVEMENTS.md` 为准。
 
-不要在正文中复制完整源文件。
-
-### 6. 验证候选版本
-
-进入 `my-agent/` 后，至少运行：
+### 7. 验证新旧两个版本
 
 ```bash
-npm ci
-npm run typecheck
-npm test
+./scripts/course verify v0.10
+./scripts/course verify v0.11
 ```
 
-如果本章定义了单独的实验命令，也必须运行该命令。
+验证必须使用共享 lockfile，且不能依赖未提交的 Secret、Session、Checkpoint、Trace 或缓存状态。
 
-验证必须从干净环境完成，不能依赖未提交的 `.env`、Session、Checkpoint、Trace 或缓存文件。
-
-### 7. 检查版本差异
+### 8. 在编辑器中检查变化
 
 ```bash
-git diff --stat v0.6 HEAD
-git diff v0.6 HEAD -- my-agent
-git log --oneline v0.6..HEAD
+./scripts/course compare v0.10 v0.11 src/agent.ts
 ```
 
 重点检查：
 
-- 是否出现与本章无关的文件。
-- 是否提前引入后续章节机制。
-- 是否复制了完整项目目录。
-- 文档中的路径是否真实存在。
-- Diff 是否能清楚解释新机制。
+- 新文件是否确实属于本章。
+- 是否意外引入后续机制。
+- 正文中的路径和命令是否真实存在。
+- 新旧版本能否使用同一套共享依赖独立运行。
+- 上一版本是否被意外修改。
 
-### 8. 创建正式 Tag
+## 历史版本修正
 
-确认工作树干净并完成验证后：
+显式版本目录是稳定教材。必须修正历史错误时：
 
-```bash
-git tag -a v0.7 -m "v0.7: Context Engine"
+1. 先确认这是事实错误、不可运行问题或安全问题，而不是单纯的代码风格偏好。
+2. 只修改受影响版本和对应正文。
+3. 判断后续版本是否继承了同一错误；需要同步时逐版验证。
+4. 完整运行受影响版本的 `verify`。
+5. 在变更说明中记录为什么不能把修正留给下一版本。
+
+不要为了风格统一而批量重写全部历史版本，这会破坏课程要展示的真实演进。
+
+## Git 与发布
+
+Git 负责提交、审查、回滚和发布整个仓库，但不是读者访问历史代码的主要入口。
+
+提交应表达课程演进的因果顺序，例如：
+
+```text
+experiment(v0.11): reproduce an opaque failure
+feat(v0.11): add events and traces
+docs(v0.11): explain observability boundaries
 ```
 
-推送分支和 Tag 属于发布动作，应在本地验证完成后单独执行。
+正式 Tag 是可选发布归档。若使用 Tag，只能在代码、正文、测试和索引全部完成后创建 annotated tag，且发布后不得移动。课程正文不应要求读者依赖 Tag 才能开始学习。
 
-## Tag 完成清单
+## 完成清单
 
-创建 Tag 前逐项确认：
-
-- [ ] 全新 Checkout 可以安装依赖。
-- [ ] Typecheck 通过。
-- [ ] 自动化测试通过。
-- [ ] Failure Experiment 可以重复运行。
-- [ ] 本章新增机制具有不变量测试。
-- [ ] 文档中的命令和路径已经实际执行。
-- [ ] `git diff <上一版本> HEAD -- my-agent` 只包含预期变化。
-- [ ] 没有 Secret 和本地运行状态进入 Git。
-- [ ] 没有提前出现后续章节的目录或抽象。
-- [ ] 工作树干净。
-
-## 版本修正
-
-正式 Tag 发布后视为不可变快照。
-
-如果历史版本存在需要修正的问题：
-
-1. 从原 Tag 创建修复分支。
-2. 只修正该版本的问题。
-3. 完整重跑该版本验证。
-4. 创建补丁 Tag，例如 `v0.7.1`。
-
-不要删除并重新创建已经对外发布的 `v0.7`。
-
-## 正式内容与草稿
-
-`docs/` 只保存课程的正式版本。原始稿、其他模型生成稿和待整理章节应放在独立的草稿区，经过人工整合后再进入 `docs/`。
-
-草稿区的命名和迁移会在现有输入材料整理时确定；在此之前，不要擅自移动或覆盖当前尚未提交的稿件。
+- [ ] 新旧版本都能使用共享依赖独立验证。
+- [ ] 新依赖已加入共享 package.json 并更新 lockfile。
+- [ ] Failure Mode 和新机制不变量可重复验证。
+- [ ] 章节与代码目录双向链接。
+- [ ] `course.json` 和根 README 已更新。
+- [ ] 已在编辑器中检查相邻版本差异。
+- [ ] 上一版本未被意外修改。
+- [ ] 没有 Secret、依赖目录、构建产物和运行状态进入 Git。
+- [ ] 没有与本章无关或属于后续章节的抽象。
+- [ ] 新发现但暂不处理的边界已被准确记录。

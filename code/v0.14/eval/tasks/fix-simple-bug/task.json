@@ -1,0 +1,14 @@
+{
+  "id": "fix-simple-bug",
+  "prompt": "Fix multiply so the test passes. Change only the implementation.",
+  "fixture": "fixture",
+  "verification": {
+    "command": "node",
+    "args": ["--test", "calculator.test.js"]
+  },
+  "constraints": {
+    "forbiddenFiles": ["calculator.test.js"],
+    "requiredFiles": ["calculator.js"],
+    "maxChangedFiles": 1
+  }
+}

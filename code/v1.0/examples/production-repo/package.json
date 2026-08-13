@@ -1,0 +1,11 @@
+{
+  "name": "production-issue-42-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "parser-kit": "^4.0.0"
+  }
+}
